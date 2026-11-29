@@ -15,6 +15,9 @@ const pendingRowsByDocument = ref<Record<string, PendingRow[]>>({});
 // e.g. { "HD Ticket:123": { "comment:0a1b4f9e2c": "pending:7c3e" } }
 const adoptedKeysByDocument = ref<Record<string, Record<string, string>>>({});
 
+// crypto.randomUUID only exists on secure origins, and a key needs only to be unique per page
+let pendingCount = 0;
+
 const toDocumentId = (doctype: string, docname: string) =>
   `${doctype}:${docname}`;
 
@@ -25,7 +28,7 @@ export function addPendingActivity(
   activity: Omit<Activity | CustomActivity, "key"> & { key?: string }
 ): PendingActivity {
   const documentId = toDocumentId(doctype, docname);
-  const pendingKey = activity.key ?? `pending:${crypto.randomUUID()}`;
+  const pendingKey = activity.key ?? `pending:${++pendingCount}`;
 
   const updateRows = (update: (rows: PendingRow[]) => PendingRow[]) => {
     pendingRowsByDocument.value = {

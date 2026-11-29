@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Activity } from "../types";
 import {
   addPendingActivity,
@@ -22,6 +22,19 @@ const addComment = (docname: string) =>
   } as Parameters<typeof addPendingActivity>[2]);
 
 describe("pending rows", () => {
+  it("adds rows with distinct keys on an http page, where crypto.randomUUID is missing", () => {
+    vi.stubGlobal("crypto", {});
+    try {
+      const docname = newTicket();
+      addComment(docname);
+      addComment(docname);
+      const keys = pendingRowsFor("HD Ticket", docname).map((row) => row.key);
+      expect(new Set(keys).size).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("holds back live rows of its type only until the key lands", () => {
     const docname = newTicket();
     const row = addComment(docname);
